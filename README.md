@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://eldobrowser.com">
-  <img src="docs/hero-banner.png" alt="ELDO — One Human. A Full Company. On Autopilot." width="100%" />
+  <img src="docs/hero-banner.png" alt="ELDO  — One Human. A Full Company. On Autopilot." width="100%" />
 </a>
 
 <br />
