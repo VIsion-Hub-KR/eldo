@@ -1,0 +1,43 @@
+name: 버그 신고
+description: 이 포크에서 다루는 ELDO 사용자 기능의 문제를 알려 주세요.
+title: "[버그] "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 무슨 일이 있었나요
+      description: 계정, 실제 주소와 작업 내용은 가리고 예시 화면만 올려 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 다시 겪는 순서
+      placeholder: |
+        1. AI 작업을 시작합니다.
+        2. 사용자에게 제어권을 넘깁니다.
+        3. 탭 그룹의 이름과 창 색을 확인합니다.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 원래 어떻게 되어야 하나요
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ELDO 버전
+      placeholder: 예) 0.8.25
+  - type: dropdown
+    id: os
+    attributes:
+      label: 운영체제
+      options: [macOS, Windows, 기타]
+  - type: textarea
+    id: environment
+    attributes:
+      label: 그 밖의 환경
+      description: 사용 중인 화면 수, 창 배치, 제어권 상태 등 재현에 필요한 조건만 적어 주세요.

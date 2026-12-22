@@ -1,0 +1,27 @@
+name: 기능 요청
+description: ELDO를 사용하는 중에 바꾸고 싶은 동작을 적습니다.
+title: "[기능] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: 원하는 것
+      description: 어느 창이나 탭에서 무엇을 하고 싶은지 적어 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 왜 필요한가요
+      description: 지금 무엇이 불편한지 적습니다.
+  - type: textarea
+    id: reference
+    attributes:
+      label: 참고할 것
+      description: "공개 가능한 예시나 링크를 첨부해 주세요. 계정과 주소는 가려 주세요."
+  - type: textarea
+    id: decided
+    attributes:
+      label: 정해진 것
+      description: "원하는 위치, 색, 예외 조건을 적어 주세요."

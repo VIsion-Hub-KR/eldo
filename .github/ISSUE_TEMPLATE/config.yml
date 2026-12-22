@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: ELDO 공식 브라우저 문의
+    url: https://github.com/wonseokjung/eldo/issues
+    about: 공식 앱의 설치와 기본 기능에 관한 문제는 원본 저장소에 등록해 주세요.

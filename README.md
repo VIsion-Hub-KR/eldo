@@ -1,3 +1,12 @@
+<!--
+title: "ELDO · Vision Hub Custom Features"
+summary: "macOS용 ELDO에 적용한 여섯 가지 변경과 검증 기록을 안내합니다."
+tags: [ELDO, macOS, Vision Hub]
+created: "2026.12.22.(화) 오후 6:09"
+updated: "2026.12.22.(화) 오후 6:09"
+version: "1.0"
+-->
+
 <div align="center">
 
 <a href="https://eldobrowser.com">
@@ -31,7 +40,33 @@
 
 </div>
 
-<br />
+## Vision Hub Custom Features
+
+[기능별 기록](#기능별-기록) · [ELDO 원본 안내](#eldo-upstream) · [작업로그](#작업로그) · [한국어 사용법](README.ko.md)
+
+> **3줄 요약**
+> - AI가 조작할 때는 금색, 사용자가 조작할 때는 파란색으로 창을 표시합니다.
+> - AI가 안내한 작업 번호로 탭 그룹을 찾고, 같은 사이트는 기존 창에서 엽니다.
+> - 아래 여섯 가지는 macOS에서 별도로 적용한 기능입니다. 이 포크나 아래 설치 명령에는 포함되지 않습니다.
+
+### 기능별 기록
+
+| 기능 | 사용 중 달라지는 점 | 확인 범위 |
+| --- | --- | --- |
+| [금빛 테두리 #1](https://github.com/VIsion-Hub-KR/eldo/issues/1) | AI가 쓰는 창 아래에서 금빛이 1초 동안 올라옵니다. | 맥북의 새 연결과 기존 연결에서 위치 확인 |
+| [파란색 테두리 #2](https://github.com/VIsion-Hub-KR/eldo/issues/2) | 직접 조작할 차례에 파란색으로 바뀝니다. | 제어권 전환 10회 확인 |
+| [그룹 이름 고정 #3](https://github.com/VIsion-Hub-KR/eldo/issues/3) | 제어권이 바뀌어도 이름을 유지해 옆 탭이 밀리지 않도록 합니다. | 제목 반환값 확인 |
+| [기존 창 재사용 #4](https://github.com/VIsion-Hub-KR/eldo/issues/4) | 같은 사이트의 창에 새 작업 탭을 엽니다. 기존 탭은 유지합니다. | 맥북에서 창과 탭 확인 |
+| [작업 번호 표시 #5](https://github.com/VIsion-Hub-KR/eldo/issues/5) | AI가 `#281`을 안내하면 `#281 mcp` 그룹을 찾습니다. | 제목·색상 18개 사례 통과, 실제 화면 확인 대기 |
+| [업데이트 후 재적용 #6](https://github.com/VIsion-Hub-KR/eldo/issues/6) | 변경된 버전을 확인하고 작업이 끝난 뒤 다시 시작합니다. | 맥북 0.8.23~0.8.25 사본 시험, 맥미니 0.8.25 재검사 필요 |
+
+![AI가 작업하는 금색 창과 사용자가 조작하는 파란색 창의 비교 도식](https://raw.githubusercontent.com/VIsion-Hub-KR/eldo/assets/issue-2/comparison.svg)
+
+*이해를 돕기 위한 도식입니다. 각 기능의 동작과 확인 방법은 위 이슈에서 볼 수 있습니다.*
+
+---
+
+<a id="eldo-upstream"></a>
 
 ```bash
 npx eldobrowser
@@ -144,3 +179,13 @@ console.log({ readyCount, total, spaces });
 <div align="center">
   <sub><b>ELDO</b> · Crafted by <a href="https://www.youtube.com/@CONNECT-AI-LAB">CONNECT AI LAB</a> &amp; <a href="https://www.aicitybuilders.com">AI City Builders</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="LICENSE">MIT</a></sub>
 </div>
+
+## 작업로그
+
+<details>
+<summary><strong>v1.0 · 2026.12.22.(화) · Vision Hub 기능 안내 추가</strong></summary>
+
+- macOS에서 적용한 기능 6개를 해당 이슈와 연결했습니다.
+- 실제 창에서 확인한 항목과 코드로 검사한 항목을 구분했습니다.
+
+</details>
