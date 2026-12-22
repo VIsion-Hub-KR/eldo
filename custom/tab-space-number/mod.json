@@ -1,0 +1,63 @@
+{
+  "name": "tab-space-number",
+  "title": "AI 탭 그룹에 작업 번호 표시",
+  "added": "2026-12-22",
+  "what": "작업 번호가 배정된 첫 상태 갱신부터 #281 mcp처럼 표시한다. AI 작업과 사용자 인계에서 번호와 이름을 유지한다. 완료한 그룹은 Done을 쓴다.",
+  "patches": [
+    {
+      "id": "number-active-group",
+      "target": "bridge/sw*.js",
+      "require": "function groupPresentation(",
+      "reload": "ext-sw",
+      "meaning": "작업 상태가 도착하면 groupPresentation에서 실제 공간 id를 기존 역할명 앞에 붙인다. 바뀐 제목을 기존 복원 목록에 등록한다. 번호만 보고 일반 그룹을 AI 그룹으로 분류하지 않는다.",
+      "ops": [
+        {
+          "op": "regex",
+          "pattern": "(function groupPresentation\\(s, singleWindow\\) \\{\\s+const shortRole = )shortTabLabel\\(s.agent\\);",
+          "replace": "\\1/* VH-SPACE-NUMBER */(/^[1-9][0-9]*$/.test(String(s.id))?\"#\"+s.id+\" \":\"\")+shortTabLabel(s.agent);",
+          "done": "/* VH-SPACE-NUMBER */"
+        },
+        {
+          "op": "regex",
+          "pattern": "(if \\(grp\\._tabTitle !== wantTitle\\) \\{ grp\\._tabTitle = wantTitle; upd\\.title = wantTitle; )}",
+          "replace": "\\1/* VH-SPACE-REMEMBER */ rememberAiGroupTitle(wantTitle).catch(() => {}); }",
+          "done": "/* VH-SPACE-REMEMBER */"
+        }
+      ],
+      "bundle": {
+        "require": "case\"space.create\"",
+        "ops": [
+          {
+            "op": "regex",
+            "pattern": "(function [\\w$]+\\(([\\w$]+),[\\w$]+\\)\\{let [\\w$]+=)([\\w$]+\\(\\2\\.agent\\))(?=,[\\w$]+=\\2\\.state===\"human\"\\|\\|\\2\\.approval\\?\"yellow\":\\2\\.state===\"done\"\\?\"grey\":\"orange\")",
+            "replace": "\\1/* VH-SPACE-NUMBER */(/^[1-9][0-9]*$/.test(String(\\2.id))?\"#\"+\\2.id+\" \":\"\")+\\3",
+            "done": "/* VH-SPACE-NUMBER */"
+          },
+          {
+            "op": "regex",
+            "pattern": "(=\"eldoKnownAiGroupTitles\";async function ([\\w$]+)\\([\\w$]+\\)\\{[\\s\\S]{1,160000}?([\\w$]+)\\._tabTitle!==([\\w$]+)&&\\(\\3\\._tabTitle=\\4,[\\w$]+\\.title=\\4)\\)",
+            "replace": "\\1,/* VH-SPACE-REMEMBER */\\2(\\4).catch(()=>{}))",
+            "done": "/* VH-SPACE-REMEMBER */"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refresh-active-group-in-live-wall",
+      "target": "bridge/wall.js",
+      "optional": true,
+      "reload": "client",
+      "meaning": "이전 확장 코드가 동작할 때 ELDO Live Wall에서 현재 프로필의 AI 소유 작업 탭과 그룹이 일치하는 경우에만 번호를 보완합니다. 기존 창과 제어권은 유지합니다.",
+      "ops": [
+        {
+          "op": "insert_after",
+          "anchors": [
+            "\\Z"
+          ],
+          "text": "\n;/* VH-LIVE-GROUP-NUMBER */\n(() => {\n  // ELDO Live Wall can refresh names while a previous bridge worker is still active.\n  let timer, busy = false;\n  const refresh = async () => {\n    const {spacesRaw, owned, profileId} = await chrome.storage.session.get([\"spacesRaw\", \"owned\", \"profileId\"]);\n    if (!Array.isArray(spacesRaw) || !owned?.tabs || !owned?.groups) return;\n    const local = spacesRaw.filter(s => s && (s.profile || \"default\") === (profileId || \"default\"));\n    for (const s of local) {\n      if (s.state === \"done\" || !Number.isSafeInteger(s.id) || s.id < 1 || !Array.isArray(s.tabs)) continue;\n      const groupId = s.groupId;\n      const meta = owned.groups[groupId];\n      if (!meta || meta.isDonePool || !Number.isInteger(groupId) || groupId < 0) continue;\n      if (local.some(o => o !== s && o.groupId === groupId && o.state !== \"done\")) continue;\n      const tabId = s.tabs.map(t => t?.tabId ?? t).find(id => owned.tabs[id]?.groupId === groupId);\n      if (!Number.isInteger(tabId)) continue;\n      const tab = await chrome.tabs.get(tabId).catch(() => null);\n      if (tab?.groupId !== groupId || tab.windowId !== meta.windowId) continue;\n      const group = await chrome.tabGroups.get(groupId).catch(() => null);\n      if (!group?.title || group.windowId !== tab.windowId || group.color === \"grey\" || group.title === \"Done\") continue;\n      const name = group.title.replace(/^#[0-9]+ /, \"\");\n      if (!name || (meta._tabTitle && meta._tabTitle !== group.title && meta._tabTitle !== name)) continue;\n      const title = \"#\" + s.id + \" \" + name;\n      if (group.title !== title) {\n        const updated = await chrome.tabGroups.update(groupId, {title}).catch(() => null);\n        if (updated?.title === title) {\n          const key = \"eldoKnownAiGroupTitles\";\n          const titles = (await chrome.storage.local.get(key))[key] || [];\n          if (Array.isArray(titles)) await chrome.storage.local.set({[key]: [...new Set([title.toLowerCase(), ...titles])].slice(0,40)});\n        }\n      }\n    }\n  };\n  function schedule() {\n    clearTimeout(timer);\n    timer = setTimeout(async () => {\n      if (busy) return schedule();\n      busy = true;\n      try { await refresh(); } catch {} finally { busy = false; }\n    }, 120);\n  }\n  chrome.storage.onChanged.addListener((changes, area) => {\n    if (area === \"session\" && (changes.spacesRaw || changes.owned)) schedule();\n  });\n  chrome.tabGroups.onUpdated.addListener(schedule);\n  schedule();\n})();\n",
+          "done": "/* VH-LIVE-GROUP-NUMBER */"
+        }
+      ]
+    }
+  ]
+}

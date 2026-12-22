@@ -14,3 +14,7 @@ jobs:
         with:
           node-version: 20
       - run: npm test
+      - name: Test Live Wall group titles
+        run: node --test custom/tab-space-number/live-wall.test.mjs
+      - name: Test session group numbers
+        run: python3 -B -m unittest discover -s custom/tab-space-number -p 'test_*.py'
