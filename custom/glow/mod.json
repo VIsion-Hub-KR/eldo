@@ -1,0 +1,123 @@
+{
+ "name": "glow",
+ "title": "AI 작업 창 금빛 표시",
+ "added": "2026-12-19",
+ "what": "AI가 쓰는 ELDO 창 둘레에 금빛(번지는 폭 230pt, 밑에서 1초 차오름, 사람에게 넘기면 파랑)을 그린다. AI 창은 최소화하지 않는다.",
+ "patches": [
+  {
+   "id": "frame-hide",
+   "target": "kit/lib/stage.mjs",
+   "reload": "client",
+   "meaning": "페이지 위 오버레이 CSS 문자열 안 .frame 규칙 뒤에 .frame을 숨기는 줄을 넣는다(창 둘레 금빛과 겹치지 않게).",
+   "ops": [
+    {
+     "op": "drop_lines",
+     "contains": "/* VH-FRAME-PATCH",
+     "unless": "/* VH-FRAME-PATCH v4 */"
+    },
+    {
+     "op": "insert_after",
+     "anchors": [
+      "^\\s*\\.frame\\.s\\{box-shadow:.*$",
+      "^\\s*\\.frame\\{.*$",
+      "const css = `.*$"
+     ],
+     "text": "    /* VH-FRAME-PATCH v4 */ .frame{display:none!important}\n",
+     "done": "/* VH-FRAME-PATCH v4 */"
+    }
+   ],
+   "bundle": {
+    "require": ".frame.s{box-shadow:",
+    "ops": [
+     {
+      "op": "regex",
+      "pattern": "(\\.frame\\.s\\{box-shadow:[^}]+\\})",
+      "replace": "\\1/* VH-FRAME-PATCH v4 */ .frame{display:none!important}",
+      "done": "/* VH-FRAME-PATCH v4 */"
+     }
+    ]
+   }
+  },
+  {
+   "id": "glow-position",
+   "target": "kit/lib/show.mjs",
+   "reload": "client",
+   "meaning": "Show.act() 시작마다 창 위치·탭 보임 여부를 ~/.connect-ai/browser/vh-glow/<space>.json에 쓴다. 함수는 export const STAGE 앞에, 호출은 act()의 첫 줄(if (!this.on) return run();) 앞에 넣는다. 처음 호출 때 2초 주기 타이머(unref)를 걸어 사용자가 창을 옮기거나 크기를 바꿔도 위치를 계속 갱신한다. 페이지가 닫혀 ev가 실패하면 타이머를 멈춘다.",
+   "ops": [
+    {
+     "op": "drop_lines",
+     "contains": "/* VH-GLOW-PATCH",
+     "unless": "/* VH-GLOW-PATCH v3 */"
+    },
+    {
+     "op": "insert_before",
+     "anchors": [
+      "^export const STAGE"
+     ],
+     "text": "/* VH-GLOW-PATCH v3 */ function vhGlow(sh){try{const sid=sh.page.space.spaceId;if(sid==null)return;if(!sh._vhT){sh._vhT=setInterval(()=>{sh._vhAt=0;vhGlow(sh)},2000);if(sh._vhT.unref)sh._vhT.unref();}const now=Date.now();if(sh._vhAt&&now-sh._vhAt<700)return;sh._vhAt=now;const p=sh.ev(\"[screenX,screenY,outerWidth,outerHeight,document.visibilityState]\");if(p&&p.then)p.then(b=>{if(!Array.isArray(b))return;import(\"node:fs\").then(fs=>{const d=process.env.HOME+\"/.connect-ai/browser/vh-glow\";fs.mkdirSync(d,{recursive:true});fs.writeFileSync(d+\"/\"+sid+\".json\",JSON.stringify({x:b[0],y:b[1],w:b[2],h:b[3],v:b[4]!==\"hidden\",ts:now}));}).catch(()=>{})}).catch(()=>{clearInterval(sh._vhT)})}catch{}}\n",
+     "done": "/* VH-GLOW-PATCH v3 */"
+    },
+    {
+     "op": "insert_before",
+     "anchors": [
+      "^\\s*if \\(!this\\.on\\) return run\\(\\);"
+     ],
+     "text": "    vhGlow(this);\n",
+     "done": "vhGlow(this);\n"
+    }
+   ],
+   "bundle": {
+    "require": "this.page.space._plan",
+    "ops": [
+     {
+      "op": "regex",
+      "pattern": "(async act\\(\\{kind:[^}]+}\\)\\{)(?=if\\(!this\\.on\\)return \\w+\\(\\);let \\w+=this\\.page\\.space\\._plan)",
+      "replace": "\\1(this._vhUpdate??=/* VH-GLOW-PATCH v3 */ function(sh){try{const sid=sh.page.space.spaceId;if(sid==null)return;if(!sh._vhT){sh._vhT=setInterval(()=>{sh._vhAt=0;sh._vhUpdate(sh)},2000);if(sh._vhT.unref)sh._vhT.unref();}const now=Date.now();if(sh._vhAt&&now-sh._vhAt<700)return;sh._vhAt=now;const p=sh.ev(\"[screenX,screenY,outerWidth,outerHeight,document.visibilityState]\");if(p&&p.then)p.then(b=>{if(!Array.isArray(b))return;import(\"node:fs\").then(fs=>{const d=process.env.HOME+\"/.connect-ai/browser/vh-glow\";fs.mkdirSync(d,{recursive:true});fs.writeFileSync(d+\"/\"+sid+\".json\",JSON.stringify({x:b[0],y:b[1],w:b[2],h:b[3],v:b[4]!==\"hidden\",ts:now}));}).catch(()=>{})}).catch(()=>{clearInterval(sh._vhT)})}catch{}})(this);",
+      "done": "/* VH-GLOW-PATCH v3 */"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ai-window-no-minimize",
+   "target": "bridge/sw*.js",
+   "reload": "ext-sw",
+   "meaning": "space.create에서 다른 앱이 앞일 때(osBackground) state:minimized로 AI 창을 만드는 줄을 보통 창(focused:false, 1280x860)으로 바꾼다. 0.8.25부터 기존 연결에서도 위치를 받도록 hud.state의 작업별 응답에 현재 창의 위치와 탭 표시 여부를 넣는다.",
+   "ops": [
+    {
+     "op": "regex",
+     "pattern": "/\\* VH-WINDOW-PATCH v\\d+ \\*/",
+     "replace": "/* VH-WINDOW-PATCH v5 */",
+     "done": "__never__",
+     "optional": true
+    },
+    {
+     "op": "regex",
+     "pattern": "await chrome\\.windows\\.create\\(\\{ url: \"about:blank\", focused: false, state: \"minimized\" \\}\\)",
+     "replace": "/* VH-WINDOW-PATCH v5 */ await chrome.windows.create({ url: \"about:blank\", focused: false, width: a.width || 1280, height: a.height || 860, left: 60 + 36 * k, top: 60 + 30 * k })",
+     "done": "/* VH-WINDOW-PATCH v5 */ await chrome.windows.create("
+    }
+   ],
+   "require": "case \"space.create\"",
+   "bundle": {
+    "require": "case\"space.create\"",
+    "ops": [
+     {
+      "op": "regex",
+      "pattern": "(await chrome\\.windows\\.create\\(\\{url:\"about:blank\",focused:!1,)state:\"minimized\"(?=\\}\\).{1,250}?:(?:await )?chrome\\.windows\\.create\\(\\{url:\"about:blank\",focused:!1,(width:\\w+\\.width\\|\\|1280,height:\\w+\\.height\\|\\|860,left:60\\+36\\*\\w+,top:60\\+30\\*\\w+)\\})",
+      "replace": "\\1/* VH-WINDOW-PATCH v5 */\\2",
+      "done": "/* VH-WINDOW-PATCH v5 */"
+     },
+     {
+      "op": "regex",
+      "pattern": "(winFocused:!!\\((\\w+)&&\\2\\.focused&&(\\w+)\\.active\\),)(?=doneAt:)",
+      "replace": "\\1/* VH-GLOW-HUD */vhBounds:\\2?{x:\\2.left,y:\\2.top,w:\\2.width,h:\\2.height,v:!!\\3.active&&\\2.state!==\"minimized\"}:null,",
+      "done": "/* VH-GLOW-HUD */"
+     }
+    ]
+   }
+  }
+ ],
+ "install": "install.sh",
+ "verify": "verify.sh"
+}

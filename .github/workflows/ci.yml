@@ -18,3 +18,9 @@ jobs:
         run: node --test custom/tab-space-number/live-wall.test.mjs
       - name: Test session group numbers
         run: python3 -B -m unittest discover -s custom/tab-space-number -p 'test_*.py'
+      - name: Check custom installer files
+        run: |
+          python3 -B -m py_compile custom/engine/*.py
+          for f in custom/engine/*.mjs custom/engine/tools/*.mjs custom/*/*.mjs; do node --check "$f"; done
+          python3 -B -c "import json,glob,sys; bad=[f for f in glob.glob('custom/*/mod.json') if 'requested' in json.load(open(f))]; sys.exit('requested 필드가 남았습니다: '+str(bad) if bad else 0)"
+          ! grep -rnE '/Users/|SynologyDrive' custom
