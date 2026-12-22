@@ -1,0 +1,76 @@
+{
+ "name": "tab-title-stable",
+ "title": "탭 묶음 이름 고정",
+ "added": "2026-12-19",
+ "what": "AI 탭 묶음 이름을 넘김(Your Turn) 상태에서도 작업 이름 그대로 둔다. 상태는 묶음 색(노랑)과 창 둘레 파랑으로 보인다. 이름 길이가 바뀌지 않아 옆 탭이 밀리지 않는다.",
+ "patches": [
+  {
+   "id": "group-title-no-your-turn",
+   "target": "bridge/sw*.js",
+   "require": "function groupPresentation(",
+   "reload": "ext-sw",
+   "meaning": "groupPresentation()에서 넘김·승인 대기 상태의 묶음 제목에 붙이는 'Your Turn ·'(또는 '· Your Turn')을 빼고 작업 이름(shortRole)만 쓴다. 색(yellow)은 그대로 둔다.",
+   "ops": [
+    {
+     "op": "regex",
+     "pattern": "\\? `\\$\\{shortRole\\} · Your Turn` :",
+     "replace": "? shortRole /* VH-TABTITLE-PATCH */ :",
+     "done": "__never__",
+     "optional": true
+    },
+    {
+     "op": "regex",
+     "pattern": "\\? `Your Turn · \\$\\{shortRole\\}` :",
+     "replace": "? shortRole /* VH-TABTITLE-PATCH */ :",
+     "done": "__never__",
+     "optional": true
+    }
+   ],
+   "bundle": {
+    "require": "case\"space.create\"",
+    "ops": [
+     {
+      "op": "regex",
+      "pattern": "\\?\\x60\\$\\{(\\w+)\\} \\\\xB7 Your Turn\\x60:",
+      "replace": "?\\1/* VH-TABTITLE-END */:",
+      "done": "/* VH-TABTITLE-END */"
+     },
+     {
+      "op": "regex",
+      "pattern": "\\?\\x60Your Turn \\\\xB7 \\$\\{(\\w+)\\}\\x60:",
+      "replace": "?\\1/* VH-TABTITLE-START */:",
+      "done": "/* VH-TABTITLE-START */"
+     }
+    ]
+   }
+  },
+  {
+   "id": "restore-yellow-role-group",
+   "target": "bridge/sw*.js",
+   "require": "function classifyRestoredAiGroup(",
+   "reload": "ext-sw",
+   "meaning": "ELDO 재시작 때 남은 탭 묶음을 분류하는 classifyRestoredAiGroup()에서, 'Your Turn'이 없는 노란 묶음도 작업 이름이면 your-turn으로 본다(위 패치로 이름에서 Your Turn이 빠졌기 때문).",
+   "ops": [
+    {
+     "op": "insert_after",
+     "anchors": [
+      "^\\s*if \\(color === \"yellow\" && /\\(\\?:\\^\\|·\\\\s\\*\\)Your Turn\\(\\?:\\\\s\\*·\\|\\$\\)/i\\.test\\(title\\)\\) return \"your-turn\";$"
+     ],
+     "text": "  if (color === \"yellow\" && ((knownAiTitles && knownAiTitles.has(title.toLowerCase())) || /^AI(\\s*·|$)/.test(title) || ELDO_BUILT_IN_ROLE_TITLES.has(title.toLowerCase()))) return \"your-turn\"; /* VH-TABTITLE-RESTORE */\n",
+     "done": "/* VH-TABTITLE-RESTORE */"
+    }
+   ],
+   "bundle": {
+    "require": "case\"space.create\"",
+    "ops": [
+     {
+      "op": "regex",
+      "pattern": "(if\\((\\w+)===\"orange\"\\|\\|\\2===\"green\")(\\)\\{let \\w+=\\w+\\.toLowerCase\\(\\);if\\([^{}]{1,180}\\)return)\"work\"",
+      "replace": "\\1||\\2===\"yellow\"\\3 \\2===\"yellow\"?\"your-turn\":\"work\"/* VH-TABTITLE-RESTORE */",
+      "done": "/* VH-TABTITLE-RESTORE */"
+     }
+    ]
+   }
+  }
+ ]
+}

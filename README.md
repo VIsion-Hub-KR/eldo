@@ -3,8 +3,8 @@ title: "ELDO · Vision Hub Custom Features"
 summary: "macOS용 ELDO에 적용한 여섯 가지 변경과 검증 기록을 안내합니다."
 tags: [ELDO, macOS, Vision Hub]
 created: "2026.12.22.(화) 오후 6:09"
-updated: "2026.12.22.(화) 오후 10:14"
-version: "1.1"
+updated: "2026.12.22.(화) 오후 11:50"
+version: "1.2"
 -->
 
 <div align="center">
@@ -42,12 +42,48 @@ version: "1.1"
 
 ## Vision Hub Custom Features
 
-[기능별 기록](#기능별-기록) · [작업 번호 복구](#group-number) · [ELDO 원본 안내](#eldo-upstream) · [작업로그](#작업로그) · [한국어 사용법](README.ko.md)
+[설치](#설치) · [기능별 기록](#기능별-기록) · [작업 번호 복구](#group-number) · [ELDO 원본 안내](#eldo-upstream) · [작업로그](#작업로그) · [한국어 사용법](README.ko.md)
 
 > **3줄 요약**
 > - AI가 조작할 때는 금색, 사용자가 조작할 때는 파란색으로 창을 표시합니다.
 > - AI가 안내한 작업 번호로 탭 그룹을 찾고, 같은 사이트는 기존 창에서 엽니다.
-> - 아래 기능은 macOS에서 별도로 적용합니다. 이 포크의 기본 설치 명령은 그룹 이름을 바꾸지 않습니다.
+> - 아래 기능은 `custom/install.sh` 명령 하나로 macOS에 설치합니다. `npx eldobrowser`는 이 기능을 설치하지 않습니다.
+
+### 설치
+
+**준비물**: macOS, [ELDO 앱](https://eldobrowser.com) 0.8.25, Node.js, Python 3, Xcode 명령행 도구(`xcode-select --install`).
+
+```sh
+git clone https://github.com/VIsion-Hub-KR/eldo.git
+cd eldo
+zsh custom/install.sh
+```
+
+1. 설치 명령이 준비물을 확인합니다. 빠진 것이 있으면 목록을 보여 주고 멈춥니다.
+2. 금빛 프로그램을 이 Mac에서 빌드합니다. 미리 빌드한 실행 파일은 배포하지 않습니다.
+3. 자동 재적용 도구를 등록합니다. 진행 중인 AI 작업이 모두 끝나면 ELDO를 한 번 다시 시작합니다. 그 뒤 기능이 켜집니다.
+4. 확인: `zsh ~/.local/share/ai-native/eldo-custom/engine/verify.sh --static`. 끝에 `{"ok": true, "fail": []}`가 나오면 정상입니다.
+
+| 하려는 일 | 명령 |
+| --- | --- |
+| 새 코드로 갱신 | `git pull` 후 `zsh custom/install.sh` |
+| 기능 하나 끄기 | `zsh custom/uninstall.sh glow` (`tab-title-stable`, `window-reuse`, `tab-space-number`도 같음) |
+| 끈 기능 다시 켜기 | `zsh custom/install.sh` |
+| 모두 끄기 | `zsh custom/uninstall.sh --all` |
+
+> **주의**
+> - ELDO가 새 버전으로 업데이트되면 자동 재적용 도구가 수정 자리를 다시 찾습니다. 자리를 찾지 못하면 일부만 고치지 않고 멈춥니다. 알림이 뜨면 이 저장소에 이슈를 남겨 주세요.
+> - 시험한 환경은 Apple Silicon Mac과 ELDO 0.8.25입니다. 첫 설치는 빈 홈 폴더에 원본 0.8.25를 두고 시험했습니다. 적용 결과는 작성자의 Mac과 파일 단위로 같았습니다.
+> - 기능은 ELDO 프로그램 파일을 직접 고칩니다. 바꾸기 전 원본은 `~/.local/share/ai-native/eldo-custom/pristine/`에 보관합니다.
+
+| 폴더 | 내용 |
+| --- | --- |
+| `custom/engine/` | 기능 적용, 업데이트 감지, 재시작, 점검 |
+| `custom/core/` | 설치·끄기 본체 (`install.sh`가 호출) |
+| `custom/glow/` | 금색·파란색 테두리 (#1, #2) |
+| `custom/tab-title-stable/` | 그룹 이름 고정 (#3) |
+| `custom/window-reuse/` | 기존 창 재사용 (#4) |
+| `custom/tab-space-number/` | 작업 번호 표시 (#5) |
 
 ### 기능별 기록
 
@@ -211,6 +247,14 @@ console.log({ readyCount, total, spaces });
 </div>
 
 ## 작업로그
+
+<details>
+<summary><strong>v1.2 · 2026.12.22.(화) · 다른 Mac에서 설치하는 도구 공개</strong></summary>
+
+- 기능 6개의 코드와 설치·끄기 명령을 `custom/`에 올렸습니다.
+- 빈 홈 폴더에서 설치와 적용을 시험했습니다. 결과는 작성자의 Mac과 같았습니다.
+
+</details>
 
 <details>
 <summary><strong>v1.1 · 2026.12.22.(화) · 작업 번호 누락 복구와 세션 검사</strong></summary>
