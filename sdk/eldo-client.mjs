@@ -42,17 +42,18 @@ export function resolveEldoHome(home) {
 export function findInstalledCabs({ env = process.env, home = homedir() } = {}) {
   if (env.ELDO_CAB_BIN) return existsSync(env.ELDO_CAB_BIN) ? [{ cab: env.ELDO_CAB_BIN, version: "" }] : [];
   const copies = join(env.CONNECT_AI_HOME || join(home, ".connect-ai"), "connect-ai-browser");
-  let versions = [], linux = join(home, ".local", "opt", "eldo");
+  let versions = [];
+  const linux = [join(home, ".local", "opt", "eldo")];
   try { versions = readdirSync(copies).filter((d) => /^\d+\.\d+\.\d+$/.test(d)); } catch {}
   // The `eldo` command of the Linux installer names the folder it was given with --prefix.
-  try { linux = readFileSync(join(home, ".local", "bin", "eldo"), "utf8").match(/^PREFIX="(.+)"$/m)?.[1] || linux; } catch {}
+  try { linux.unshift(readFileSync(join(home, ".local", "bin", "eldo"), "utf8").match(/^PREFIX="(.+)"$/m)?.[1] || linux[0]); } catch {}
   const nums = (v) => v.split(".").map(Number);
   return [
     ...["current", ...versions].map((v) => join(copies, v)),
     "/Applications/ELDO.app/Contents/Resources/app",
     join(home, "Applications", "ELDO.app", "Contents", "Resources", "app"),
     ...(env.LOCALAPPDATA ? [join(env.LOCALAPPDATA, "ELDO", "app")] : []),
-    join(linux, "app"),
+    ...[...new Set(linux)].map((dir) => join(dir, "app")),
     "/opt/eldo/app",
   ]
     .map((dir) => ({ cab: join(dir, "bin", "cab.mjs"), version: String(readJsonSafe(join(dir, "package.json"), {})?.version || "0.0.0") }))

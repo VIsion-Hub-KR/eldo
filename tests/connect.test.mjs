@@ -194,6 +194,10 @@ test("윈도우 · 리눅스 · 맥에 깔린 ELDO 를 찾고, 여러 개면 새
   mkdirSync(join(home, ".local", "bin"));
   writeFileSync(join(home, ".local", "bin", "eldo"), `#!/usr/bin/env bash\nset -euo pipefail\nPREFIX="${join(home, "my tools")}"\n`);
   assert.equal(mine()[0].cab, chosen);
+  // 고른 폴더가 있어도 보통 자리에 깔린 것을 놓치지 않는다. 고른 폴더를 직접 지운 사람은 그것뿐이다
+  assert.ok(mine().some((c) => c.cab === linux), "보통 자리의 ELDO 를 놓쳤다");
+  writeFileSync(join(home, ".local", "bin", "eldo"), `PREFIX="${join(home, ".local", "opt", "eldo")}"\n`);
+  assert.equal(mine().filter((c) => c.cab === linux).length, 1, "같은 ELDO 를 두 번 적었다");
 });
 
 test("Git 이 없으면 채용하기 전에 Git 을 설치하라고 말한다", (t) => {
