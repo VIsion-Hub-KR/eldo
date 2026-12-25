@@ -7,7 +7,7 @@
  *
  * Download ELDO Browser: https://eldobrowser.com
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
@@ -32,6 +32,29 @@ function readJsonSafe(file, fallback = null) {
 /** Resolve the ELDO local runtime directory (respects ELDO_HOME / CAB_HOME). */
 export function resolveEldoHome(home) {
   return home || process.env.ELDO_HOME || process.env.CAB_HOME || join(homedir(), ".connect-ai", "browser");
+}
+
+/**
+ * The `cab` command of every ELDO installed on this computer, newest version first: [{ cab, version }].
+ * At the same version the copy ELDO keeps for AI tools comes before the app folder. ELDO_CAB_BIN names one file and nothing else is looked at.
+ */
+export function findInstalledCabs({ env = process.env, home = homedir() } = {}) {
+  if (env.ELDO_CAB_BIN) return existsSync(env.ELDO_CAB_BIN) ? [{ cab: env.ELDO_CAB_BIN, version: "" }] : [];
+  const copies = join(env.CONNECT_AI_HOME || join(home, ".connect-ai"), "connect-ai-browser");
+  let versions = [];
+  try { versions = readdirSync(copies).filter((d) => /^\d+\.\d+\.\d+$/.test(d)); } catch {}
+  const nums = (v) => v.split(".").map(Number);
+  return [
+    ...["current", ...versions].map((v) => join(copies, v)),
+    "/Applications/ELDO.app/Contents/Resources/app",
+    join(home, "Applications", "ELDO.app", "Contents", "Resources", "app"),
+    ...(env.LOCALAPPDATA ? [join(env.LOCALAPPDATA, "ELDO", "app")] : []),
+    join(home, ".local", "opt", "eldo", "app"),
+    "/opt/eldo/app",
+  ]
+    .map((dir) => ({ cab: join(dir, "bin", "cab.mjs"), version: String(readJsonSafe(join(dir, "package.json"), {})?.version || "0.0.0") }))
+    .filter((c) => existsSync(c.cab))
+    .sort((a, b) => { const [x, y] = [nums(a.version), nums(b.version)]; return y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || 0; });
 }
 
 /** Auto-discover a running local ELDO daemon without starting anything. */
