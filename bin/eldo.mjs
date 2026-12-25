@@ -19,7 +19,7 @@ import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { discoverEldo, findInstalledCabs } from "../sdk/eldo-client.mjs";
+import { discoverEldo, findEldoNode, findInstalledCabs } from "../sdk/eldo-client.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -297,6 +297,25 @@ function cmdList() {
   console.log("");
 }
 
+/** The public guide with the `cab` of this computer written in. An app folder or `current` keeps its place over ELDO updates; a numbered copy does not. */
+function guideText() {
+  const cabs = findInstalledCabs().map((c) => c.cab);
+  const cab = cabs.find((c) => !/connect-ai-browser[\\/]\d/.test(c)) || cabs[0];
+  const node = findEldoNode();
+  const line = cab
+    ? `On this computer \`cab\` is \`${node ? `"${node}"` : "node"} "${cab}"\`.${node && process.platform === "win32" ? " In PowerShell start the line with `& `." : ""} If that file is gone, run \`${CLI_CMD} setup\` and read the \`connect-ai-browser\` guide it installs.`
+    : `ELDO was not found on this computer when this guide was written. Run \`${CLI_CMD} setup\` to look again: it connects ELDO and corrects this guide. If it finds none, ask the user to install ELDO from ${REG.website}.`;
+  return readFileSync(join(ROOT, "skills", "eldo-browser", "SKILL.md"), "utf8").replace("<!-- cab-command -->", () => line);
+}
+
+/** A guide from an earlier `skill --install` says what was true then, so it is written again. Returns the tools where that failed. */
+function refreshGuides(dirs) {
+  const ours = (file) => { try { const s = readFileSync(file, "utf8"); return /^name: eldo-browser\s*$/m.test(s) && s.includes("eldobrowser.com"); } catch { return false; } };
+  const old = dirs.map((d) => ({ label: d.label, file: join(d.skills, "eldo-browser", "SKILL.md") })).filter((g) => ours(g.file));
+  const text = old.length ? guideText() : "";
+  return old.filter((g) => { try { writeFileSync(g.file, text); return false; } catch { return true; } }).map((g) => g.label);
+}
+
 /** Let the installed ELDO connect every AI tool on this computer, then look at what is really there. Never downloads ELDO. */
 function connectEldo() {
   const cabs = findInstalledCabs();
@@ -304,14 +323,16 @@ function connectEldo() {
   let error = "";
   if (cabs.length && dirs.length) {
     if (!hasFlag("--json")) console.log(`  ${dim("ELDO 를 연결하는 중입니다 · Connecting ELDO…")}`);
+    const node = findEldoNode() || process.execPath;
     for (const { cab } of cabs) {
-      const r = spawnSync(process.execPath, [cab, "setup", "--skills-only"], { encoding: "utf8", windowsHide: true });
+      const r = spawnSync(node, [cab, "setup", "--skills-only"], { encoding: "utf8", windowsHide: true });
       if (r.status === 0) { error = ""; break; }
       const lines = (r.stderr || r.stdout || r.error?.message || `exit ${r.status}`).trim().split("\n");
       error = (lines.find((l) => /Error\b.*: /.test(l)) || lines.at(-1)).trim();
     }
   }
-  const links = cabs.length && !error ? eldoLinks(dirs) : [];
+  const stale = refreshGuides(dirs);
+  const links = cabs.length && !error ? eldoLinks(dirs).map((l) => ({ ...l, guide: l.guide && !stale.includes(l.label) })) : [];
   return { eldoFound: cabs.length > 0, toolsFound: dirs.length > 0, error, links, ok: links.some((l) => l.guide) && links.every((l) => l.guide && (l.tools || !existsSync(l.config))) };
 }
 
@@ -627,9 +648,8 @@ function cmdDownload() {
 }
 
 function cmdSkill() {
-  const src = join(ROOT, "skills", "eldo-browser", "SKILL.md");
   if (!hasFlag("--install")) {
-    console.log(readFileSync(src, "utf8"));
+    console.log(readFileSync(join(ROOT, "skills", "eldo-browser", "SKILL.md"), "utf8"));
     return;
   }
   const customDir = flagVal("--dir");
@@ -638,13 +658,7 @@ function cmdSkill() {
     console.log("No AI coding agent folder detected. Pass --dir <skills folder>.");
     return;
   }
-  // The guide names the `cab` of this computer. An app folder or `current` keeps its place over ELDO updates; a numbered copy does not.
-  const cabs = findInstalledCabs().map((c) => c.cab);
-  const cab = cabs.find((c) => !/connect-ai-browser[\\/]\d/.test(c)) || cabs[0];
-  const line = cab
-    ? `On this computer \`cab\` is \`node "${cab}"\`. If that file is gone, run \`${CLI_CMD} setup\` and read the \`connect-ai-browser\` guide it installs.`
-    : `ELDO was not found on this computer. Ask the user to install it, then run \`${CLI_CMD} setup\`.`;
-  const guide = readFileSync(src, "utf8").replace("<!-- cab-command -->", () => line);
+  const guide = guideText();
   for (const t of targets) {
     const destDir = join(t.skills, "eldo-browser");
     mkdirSync(destDir, { recursive: true });
