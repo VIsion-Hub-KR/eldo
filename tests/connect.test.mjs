@@ -2,7 +2,7 @@
 // 깔려 있는 ELDO 자리에는 진짜 `cab setup --skills-only` 와 같은 파일을 쓰는 작은 대역을 둔다.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -48,7 +48,7 @@ function ownNode(dir) {
 
 /** 새 컴퓨터 한 대: AI 도구 폴더와, 원하면 깔려 있는 ELDO. */
 function computer(t, { tools = [".claude", ".codex", ".cursor"], eldo = true } = {}) {
-  const home = mkdtempSync(join(tmpdir(), "eldo-npm-"));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "eldo-npm-")));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   for (const d of tools) mkdirSync(join(home, d), { recursive: true });
   if (tools.includes(".claude")) writeFileSync(join(home, ".claude.json"), "{}");
@@ -177,7 +177,7 @@ test("폴더만 있는 AI 도구를 list 와 doctor 가 연결됐다고 하지 �
 });
 
 test("윈도우 · 리눅스 · 맥에 깔린 ELDO 를 찾고, 여러 개면 새 버전부터 쓴다", (t) => {
-  const home = mkdtempSync(join(tmpdir(), "eldo-find-"));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "eldo-find-")));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const mine = (env = {}) => sdk.findInstalledCabs({ env, home }).filter((c) => c.cab.startsWith(home));
   assert.deepEqual(mine(), []);
